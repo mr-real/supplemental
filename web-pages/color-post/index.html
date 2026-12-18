@@ -1,0 +1,1723 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Colored Post Generator</title>
+  <link
+    rel="icon"
+    type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%234f46e5'/%3E%3Cg transform='translate(2.8 2.8) scale(1.1)' fill='none' stroke='%23ffffff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='3' width='18' height='18' rx='2'/%3E%3Ccircle cx='8.5' cy='8.5' r='1.5'/%3E%3Cpath d='m21 15-5-5L5 21'/%3E%3C/g%3E%3C/svg%3E"
+  />
+  <style>
+    :root {
+      --bg-app: #090d16;
+      --bg-panel: #0f172a;
+      --bg-card: #111827;
+      --bg-input: #0b1220;
+      --border: #1e293b;
+      --border-strong: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #4f46e5;
+      --accent-hover: #6366f1;
+      --danger-bg: rgba(239, 68, 68, 0.16);
+      --danger-border: rgba(248, 113, 113, 0.45);
+      --danger-text: #fca5a5;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      background: var(--bg-app);
+      color: var(--text);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      color-scheme: dark;
+    }
+
+    .app-shell {
+      display: grid;
+      grid-template-columns: minmax(380px, 1fr) 1fr;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    .form-pane {
+      height: 100vh;
+      overflow-y: auto;
+      padding: 20px;
+      background: var(--bg-panel);
+      border-right: 1px solid var(--border);
+      scrollbar-width: thin;
+      scrollbar-color: var(--border-strong) var(--bg-panel);
+    }
+
+    .form-pane::-webkit-scrollbar {
+      width: 8px;
+    }
+
+    .form-pane::-webkit-scrollbar-track {
+      background: var(--bg-panel);
+    }
+
+    .form-pane::-webkit-scrollbar-thumb {
+      background: var(--border-strong);
+      border-radius: 999px;
+    }
+
+    .form-pane::-webkit-scrollbar-thumb:hover {
+      background: #475569;
+    }
+
+    .preview-pane {
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      padding: 20px;
+      background: var(--bg-app);
+      overflow: hidden;
+    }
+
+    .preview-body {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 14px;
+    }
+
+    .preview-actions {
+      display: flex;
+      flex-direction: row;
+      justify-content: center;
+      align-items: center;
+      gap: clamp(8px, 1vw, 18px);
+      padding: clamp(6px, 1vw, 18px);
+      flex-shrink: 0;
+    }
+
+    .preview-actions button {
+      padding: clamp(9px, 0.9vw, 16px) clamp(14px, 1.4vw, 26px);
+      font-size: clamp(12px, 0.95vw, 16px);
+      border-radius: clamp(8px, 0.7vw, 12px);
+      white-space: nowrap;
+    }
+
+    .header-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: var(--accent);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .section {
+      border-top: 1px solid var(--border);
+      padding: 16px 0;
+    }
+
+    .section-title {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    label {
+      display: block;
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+
+    input[type="text"],
+    input[type="number"],
+    textarea,
+    select {
+      width: 100%;
+      background: var(--bg-input);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 13px;
+      outline: none;
+    }
+
+    input:focus, textarea:focus, select:focus {
+      border-color: var(--accent-hover);
+    }
+
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] { -moz-appearance: textfield; }
+
+    textarea {
+      min-height: 82px;
+      resize: vertical;
+      font-family: inherit;
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    button {
+      background: var(--bg-card);
+      color: var(--text);
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      padding: 7px 11px;
+      font-size: 12px;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    button:hover:not(:disabled) {
+      border-color: var(--accent-hover);
+      background: #172033;
+    }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    button.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+      font-weight: 600;
+    }
+
+    button.primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+    }
+
+    #saveAsNewBtn {
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .btn-danger-soft {
+      background: var(--danger-bg);
+      border-color: var(--danger-border);
+      color: var(--danger-text);
+    }
+
+    .btn-danger-soft:hover:not(:disabled) {
+      background: rgba(239, 68, 68, 0.28);
+      border-color: rgba(248, 113, 113, 0.75);
+    }
+
+    .segmented {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .segmented.two {
+      grid-template-columns: repeat(2, 1fr);
+    }
+
+    .segmented button.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+      font-weight: 600;
+    }
+
+    .grad-track {
+      position: relative;
+      height: 28px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      margin: 8px 0 10px;
+      cursor: crosshair;
+      user-select: none;
+      touch-action: none;
+    }
+
+    .grad-handle {
+      position: absolute;
+      top: 50%;
+      width: 16px;
+      height: 16px;
+      border-radius: 999px;
+      border: 2px solid #fff;
+      box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.7);
+      transform: translate(-50%, -50%);
+      cursor: grab;
+    }
+
+    .grad-handle.active {
+      outline: 2px solid var(--accent-hover);
+      outline-offset: 2px;
+    }
+
+    .stop-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .stop-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 8px;
+    }
+
+    .stop-row .offset-label {
+      font-size: 12px;
+      color: var(--muted);
+      min-width: 42px;
+      text-align: right;
+      margin-left: auto;
+    }
+
+    .stop-row .hex-input {
+      width: 82px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      padding: 5px 8px;
+      text-transform: uppercase;
+    }
+
+    .tooltip-wrap {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .tooltip-btn {
+      width: 18px;
+      height: 18px;
+      padding: 0;
+      border-radius: 999px;
+      font-size: 11px;
+      line-height: 1;
+      display: grid;
+      place-items: center;
+    }
+
+    .tooltip-popup {
+      display: none;
+      position: absolute;
+      left: 0;
+      top: 24px;
+      width: 240px;
+      z-index: 30;
+      background: #020617;
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 11px;
+      line-height: 1.45;
+      color: var(--text);
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+    }
+
+    .tooltip-wrap:hover .tooltip-popup {
+      display: block;
+    }
+
+    .layout-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-top: 10px;
+    }
+
+    .layout-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      cursor: pointer;
+    }
+
+    .layout-item.active {
+      border-color: var(--accent-hover);
+      background: rgba(79, 70, 229, 0.14);
+    }
+
+    .layout-name {
+      font-size: 13px;
+      flex: 1;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .layout-name.dirty {
+      font-style: italic;
+    }
+
+    .preview-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .preview-stage {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      place-items: center;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background-color: #0b1020;
+      background-image:
+        linear-gradient(45deg, rgba(255,255,255,0.03) 25%, transparent 25%),
+        linear-gradient(-45deg, rgba(255,255,255,0.03) 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, rgba(255,255,255,0.03) 75%),
+        linear-gradient(-45deg, transparent 75%, rgba(255,255,255,0.03) 75%);
+      background-size: 24px 24px;
+      background-position: 0 0, 0 12px, 12px -12px, -12px 0;
+      padding: 20px;
+      overflow: hidden;
+    }
+
+    .preview-stage svg {
+      max-width: 100%;
+      max-height: 100%;
+      width: auto;
+      height: auto;
+      border-radius: 6px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+    }
+
+    .status-msg {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 8px;
+      min-height: 18px;
+    }
+
+    .status-msg.error {
+      color: var(--danger-text);
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.72);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      width: min(400px, calc(100vw - 32px));
+      background: var(--bg-panel);
+      border: 1px solid var(--border-strong);
+      border-radius: 12px;
+      padding: 18px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+    }
+
+    @media (width < 768px) {
+      .app-shell {
+        grid-template-columns: 1fr;
+        grid-template-rows: 2fr 1fr;
+        height: 100dvh;
+      }
+
+      .form-pane {
+        height: auto;
+        min-height: 0;
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+      }
+
+      .preview-pane {
+        height: auto;
+        min-height: 0;
+        padding: 10px 12px;
+      }
+
+      .preview-toolbar {
+        display: none;
+      }
+
+      .preview-body {
+        gap: 8px;
+      }
+
+      .preview-stage {
+        padding: 8px;
+      }
+
+      .preview-actions {
+        padding: 0;
+        gap: 8px;
+      }
+
+      .preview-actions button {
+        padding: 7px 12px;
+        font-size: 12px;
+        border-radius: 8px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="form-pane" id="formPane">
+      <div class="header-row">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="18" height="18" rx="2" />
+            <circle cx="8.5" cy="8.5" r="1.5" />
+            <path d="m21 15-5-5L5 21" />
+          </svg>
+        </div>
+        <div>
+          <div style="font-size: 16px; font-weight: 700;">Colored Post Generator</div>
+        </div>
+      </div>
+
+      <section class="section">
+        <div class="section-title">Dimensions (px)</div>
+        <div class="row-2">
+          <div>
+            <label for="widthInput">Width</label>
+            <input id="widthInput" type="number" min="1" max="8000" />
+          </div>
+          <div>
+            <label for="heightInput">Height</label>
+            <input id="heightInput" type="number" min="1" max="8000" />
+          </div>
+        </div>
+        <div class="btn-row">
+          <button type="button" data-preset="1080x566">Landscape 1080x566</button>
+          <button type="button" data-preset="1080x1080">Square 1080×1080</button>
+          <button type="button" data-preset="1080x1350">Portrait 1080×1350</button>
+          <button type="button" data-preset="1080x1920">Story/Reel 1080×1920</button>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="section-title">Background</div>
+        <div class="segmented" id="bgModeButtons">
+          <button type="button" data-mode="solid">Solid</button>
+          <button type="button" data-mode="gradient">Gradient</button>
+          <button type="button" data-mode="image">Image</button>
+        </div>
+
+        <div id="bgSolidPanel">
+          <label for="bgSolidColor">Color</label>
+          <input id="bgSolidColor" type="color" />
+        </div>
+
+        <div id="bgGradientPanel"></div>
+
+        <div id="bgImagePanel">
+          <label for="bgImageInput">Image or SVG file</label>
+          <input id="bgImageInput" type="file" accept="image/*,.svg" />
+          <div style="margin-top: 8px;">
+            <label for="bgImageFit">Fit</label>
+            <select id="bgImageFit">
+              <option value="xMidYMid slice">Cover (crop)</option>
+              <option value="xMidYMid meet">Contain (fit)</option>
+              <option value="none">Stretch</option>
+            </select>
+          </div>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="section-title">
+          Text
+        </div>
+        <div style="margin-bottom: 10px;">
+          <div style="display: flex; align-items: center; gap: 6px; margin-bottom: 5px;">
+            <label for="textContent" style="margin: 0;">Content</label>
+            <span class="tooltip-wrap">
+              <button type="button" class="tooltip-btn" aria-label="Markdown help">?</button>
+              <span class="tooltip-popup">
+                Supports inline formatting:<br />
+                <code>**bold**</code>, <code>//italic//</code>,<br />
+                <code>__underline__</code>, <code>--strike--</code>
+              </span>
+            </span>
+          </div>
+          <textarea id="textContent" placeholder="Enter your text..."></textarea>
+        </div>
+
+        <div style="margin-bottom: 10px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
+            <label for="textSizeNum" style="margin: 0;">Text Size</label>
+            <div style="display: flex; align-items: center; gap: 4px;">
+              <input id="textSizeNum" type="number" step="0.5" style="width: 72px;" />
+              <span style="font-size: 12px; color: var(--muted);">%</span>
+            </div>
+          </div>
+          <input id="textSizeSlider" type="range" min="0" max="100" step="0.5" style="width: 100%; margin-top: 6px;" />
+        </div>
+
+        <div class="row-2" style="margin-bottom: 10px;">
+          <div>
+            <label for="fontFamily">Font Family</label>
+            <select id="fontFamily">
+              <option value="system-ui, -apple-system, sans-serif">Sans Serif</option>
+              <option value="Georgia, 'Times New Roman', serif">Serif</option>
+              <option value="ui-monospace, SFMono-Regular, Menlo, monospace">Monospace</option>
+            </select>
+          </div>
+          <div>
+            <label for="textAlign">Alignment</label>
+            <select id="textAlign">
+              <option value="start">Left</option>
+              <option value="middle">Center</option>
+              <option value="end">Right</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="segmented two" id="textModeButtons">
+          <button type="button" data-mode="solid">Solid</button>
+          <button type="button" data-mode="gradient">Gradient</button>
+        </div>
+
+        <div id="textSolidPanel">
+          <label for="textSolidColor">Text Color</label>
+          <input id="textSolidColor" type="color" />
+        </div>
+
+        <div id="textGradientPanel"></div>
+      </section>
+
+      <section class="section">
+        <div class="section-title">Layouts</div>
+        <div style="display: flex; gap: 8px;">
+          <input id="layoutNameInput" type="text" placeholder="Layout name..." />
+          <button type="button" class="primary" id="saveAsNewBtn">Save New</button>
+        </div>
+        <div id="layoutStatus" class="status-msg"></div>
+        <div id="layoutList" class="layout-list"></div>
+      </section>
+    </aside>
+
+    <main class="preview-pane">
+      <div class="preview-toolbar">
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <span style="font-weight: 700; font-size: 14px;">Live Preview</span>
+          <span id="dimensionsBadge" style="font-size: 12px; color: var(--muted); background: var(--bg-card); border: 1px solid var(--border); padding: 3px 8px; border-radius: 999px;"></span>
+        </div>
+      </div>
+      <div class="preview-body">
+        <div class="preview-stage" id="previewStage" style="height: 100%;"></div>
+        <div class="preview-actions">
+          <button type="button" id="downloadSvgBtn">Download SVG</button>
+          <button type="button" class="primary" id="downloadPngBtn">Download PNG</button>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <div class="modal-backdrop" id="deleteModal" role="dialog" aria-modal="true" aria-labelledby="deleteModalTitle">
+    <div class="modal-card">
+      <div id="deleteModalTitle" style="font-size: 15px; font-weight: 700; margin-bottom: 8px;">Delete layout?</div>
+      <div id="deleteModalBody" style="font-size: 13px; color: var(--muted); margin-bottom: 16px;"></div>
+      <div style="display: flex; justify-content: flex-end; gap: 8px;">
+        <button type="button" id="cancelDeleteBtn">Cancel</button>
+        <button type="button" class="btn-danger-soft" id="confirmDeleteBtn">Yes, delete</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'svg_template_generator_layouts_v4';
+      const META_KEY = 'svg_template_generator_meta_v4';
+      const DB_NAME = 'svg_template_generator_db_v4';
+      const IMAGE_STORE = 'images';
+
+      function clone(obj) {
+        return JSON.parse(JSON.stringify(obj));
+      }
+
+      function createDefaultState() {
+        return {
+          width: 1200,
+          height: 630,
+          bg: {
+            mode: 'gradient',
+            solidColor: '#0f172a',
+            imageId: '',
+            imageUrl: '',
+            imageFit: 'xMidYMid slice',
+            gradient: {
+              angle: 135,
+              stops: [
+                { id: 'bg-1', offset: 0, color: '#1e1b4b' },
+                { id: 'bg-2', offset: 55, color: '#312e81' },
+                { id: 'bg-3', offset: 100, color: '#0f172a' }
+              ]
+            }
+          },
+          text: {
+            content: '**Bold**, //italic//, 🙂\n__underline__, --strikethru--',
+            relativeSize: 15,
+            fontFamily: 'system-ui, -apple-system, sans-serif',
+            align: 'middle',
+            mode: 'gradient',
+            solidColor: '#ffffff',
+            gradient: {
+              angle: 90,
+              stops: [
+                { id: 'tx-1', offset: 0, color: '#e0e7ff' },
+                { id: 'tx-2', offset: 100, color: '#38bdf8' }
+              ]
+            }
+          }
+        };
+      }
+
+      function openImageDb() {
+        return new Promise((resolve, reject) => {
+          if (!('indexedDB' in window)) return resolve(null);
+          const req = indexedDB.open(DB_NAME, 1);
+          req.onupgradeneeded = () => {
+            const db = req.result;
+            if (!db.objectStoreNames.contains(IMAGE_STORE)) {
+              db.createObjectStore(IMAGE_STORE);
+            }
+          };
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
+        });
+      }
+
+      async function saveImageToDb(id, dataUrl) {
+        const db = await openImageDb();
+        if (!db) return;
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction(IMAGE_STORE, 'readwrite');
+          tx.objectStore(IMAGE_STORE).put(dataUrl, id);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+      }
+
+      async function loadImageFromDb(id) {
+        if (!id) return '';
+        const db = await openImageDb();
+        if (!db) return '';
+        return new Promise((resolve) => {
+          const tx = db.transaction(IMAGE_STORE, 'readonly');
+          const req = tx.objectStore(IMAGE_STORE).get(id);
+          req.onsuccess = () => resolve(req.result || '');
+          req.onerror = () => resolve('');
+        });
+      }
+
+      function loadLayouts() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          const parsed = raw ? JSON.parse(raw) : [];
+          if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        } catch (_) {}
+        return [{ id: 'layout-default', name: 'default', state: createDefaultState() }];
+      }
+
+      function saveLayouts(layouts) {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(layouts));
+      }
+
+      function loadMeta() {
+        try {
+          const raw = localStorage.getItem(META_KEY);
+          return raw ? JSON.parse(raw) : {};
+        } catch (_) {
+          return {};
+        }
+      }
+
+      function saveMeta(meta) {
+        localStorage.setItem(META_KEY, JSON.stringify(meta));
+      }
+
+      let layouts = loadLayouts();
+      let meta = loadMeta();
+      let activeLayoutId = meta.activeLayoutId && layouts.some(l => l.id === meta.activeLayoutId)
+        ? meta.activeLayoutId
+        : layouts[0].id;
+      let draftMap = meta.draftMap && typeof meta.draftMap === 'object' ? meta.draftMap : {};
+      let dirtyMap = meta.dirtyMap && typeof meta.dirtyMap === 'object' ? meta.dirtyMap : {};
+      // Keep the active layout's unsaved draft on reload if one exists (2-slot model: saved + unsaved).
+      let state = clone(
+        (dirtyMap[activeLayoutId] && draftMap[activeLayoutId])
+          ? draftMap[activeLayoutId]
+          : layouts.find(l => l.id === activeLayoutId).state
+      );
+      let pendingDeleteId = null;
+      const tabId = `tab-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+      const channel = ('BroadcastChannel' in window) ? new BroadcastChannel('svg_template_generator_sync_v4') : null;
+      let syncTimer = null;
+
+      function persistMeta() {
+        meta.activeLayoutId = activeLayoutId;
+        meta.dirtyMap = dirtyMap;
+        meta.draftMap = draftMap;
+        saveMeta(meta);
+        broadcastSync('meta');
+      }
+
+      function broadcastSync(reason) {
+        if (!channel) return;
+        try {
+          channel.postMessage({ source: tabId, reason, at: Date.now() });
+        } catch (_) {}
+      }
+
+      async function rescanFromStorage() {
+        const nextLayouts = loadLayouts();
+        const nextMeta = loadMeta();
+        const nextDraftMap = nextMeta.draftMap && typeof nextMeta.draftMap === 'object' ? nextMeta.draftMap : {};
+        const nextDirtyMap = nextMeta.dirtyMap && typeof nextMeta.dirtyMap === 'object' ? nextMeta.dirtyMap : {};
+        const nextActiveId = (nextMeta.activeLayoutId && nextLayouts.some(l => l.id === nextMeta.activeLayoutId))
+          ? nextMeta.activeLayoutId
+          : nextLayouts[0].id;
+
+        const prevActiveItem = layouts.find(l => l.id === activeLayoutId);
+        const nextActiveItem = nextLayouts.find(l => l.id === nextActiveId) || nextLayouts[0];
+        const prevSource = (dirtyMap[activeLayoutId] && draftMap[activeLayoutId])
+          ? draftMap[activeLayoutId]
+          : prevActiveItem?.state;
+        const nextSource = (nextDirtyMap[nextActiveId] && nextDraftMap[nextActiveId])
+          ? nextDraftMap[nextActiveId]
+          : nextActiveItem.state;
+
+        const activeChanged = nextActiveId !== activeLayoutId;
+        const dirtyChanged = Boolean(nextDirtyMap[nextActiveId]) !== Boolean(dirtyMap[activeLayoutId]);
+        const stateChanged = JSON.stringify(prevSource) !== JSON.stringify(nextSource);
+
+        layouts = nextLayouts;
+        meta = nextMeta;
+        draftMap = nextDraftMap;
+        dirtyMap = nextDirtyMap;
+        activeLayoutId = nextActiveId;
+
+        if (activeChanged || dirtyChanged || stateChanged) {
+          state = clone(nextSource);
+          if (state.bg?.mode === 'image' && state.bg.imageId) {
+            state.bg.imageUrl = await loadImageFromDb(state.bg.imageId);
+          }
+          syncFormFromState();
+          renderPreview();
+        }
+
+        renderLayouts();
+      }
+
+      function scheduleRescanFromStorage() {
+        clearTimeout(syncTimer);
+        syncTimer = setTimeout(() => {
+          rescanFromStorage();
+        }, 30);
+      }
+
+      window.addEventListener('storage', (e) => {
+        if (e.key === STORAGE_KEY || e.key === META_KEY || e.key === null) {
+          scheduleRescanFromStorage();
+        }
+      });
+
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) {
+          scheduleRescanFromStorage();
+        }
+      });
+
+      if (channel) {
+        channel.onmessage = (ev) => {
+          if (!ev.data || ev.data.source === tabId) return;
+          scheduleRescanFromStorage();
+        };
+      }
+
+      function setStatus(msg, isError = false) {
+        const el = document.getElementById('layoutStatus');
+        el.textContent = msg;
+        el.classList.toggle('error', Boolean(isError));
+      }
+
+      function escapeXml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function parseInlineMarkdown(line) {
+        const tokens = [];
+        const pattern = /(\*\*[^*]+\*\*|\/\/[^/]+\/\/|__[^_]+__|--[^-]+--)/g;
+        let lastIndex = 0;
+        let match;
+        while ((match = pattern.exec(line)) !== null) {
+          if (match.index > lastIndex) {
+            tokens.push({ type: 'plain', text: line.slice(lastIndex, match.index) });
+          }
+          const raw = match[0];
+          if (raw.startsWith('**')) tokens.push({ type: 'bold', text: raw.slice(2, -2) });
+          else if (raw.startsWith('//')) tokens.push({ type: 'italic', text: raw.slice(2, -2) });
+          else if (raw.startsWith('__')) tokens.push({ type: 'underline', text: raw.slice(2, -2) });
+          else if (raw.startsWith('--')) tokens.push({ type: 'strike', text: raw.slice(2, -2) });
+          lastIndex = pattern.lastIndex;
+        }
+        if (lastIndex < line.length) {
+          tokens.push({ type: 'plain', text: line.slice(lastIndex) });
+        }
+        if (tokens.length === 0) tokens.push({ type: 'plain', text: '' });
+        return tokens;
+      }
+
+      function computeCornerGradientLine(deg, bx, by, bw, bh) {
+        const rad = ((deg % 360) * Math.PI) / 180;
+        const dx = Math.cos(rad);
+        const dy = Math.sin(rad);
+        const corners = [
+          [bx, by],
+          [bx + bw, by],
+          [bx, by + bh],
+          [bx + bw, by + bh]
+        ];
+        let minP = Infinity;
+        let maxP = -Infinity;
+        for (const [cx, cy] of corners) {
+          const p = cx * dx + cy * dy;
+          if (p < minP) minP = p;
+          if (p > maxP) maxP = p;
+        }
+        const midX = bx + bw / 2;
+        const midY = by + bh / 2;
+        const midP = midX * dx + midY * dy;
+        return {
+          x1: midX + (minP - midP) * dx,
+          y1: midY + (minP - midP) * dy,
+          x2: midX + (maxP - midP) * dx,
+          y2: midY + (maxP - midP) * dy
+        };
+      }
+
+      function buildStopsMarkup(stops) {
+        const sorted = [...stops].sort((a, b) => a.offset - b.offset);
+        return sorted
+          .map(s => `<stop offset="${s.offset}%" stop-color="${escapeXml(s.color)}" />`)
+          .join('');
+      }
+
+      function generateSvgMarkup(s) {
+        const w = Math.max(1, Number(s.width) || 1200);
+        const h = Math.max(1, Number(s.height) || 630);
+        const bgLine = computeCornerGradientLine(s.bg.gradient.angle, 0, 0, w, h);
+        const txLine = computeCornerGradientLine(s.text.gradient.angle, 0, 0, w, h);
+
+        let bgElement = `<rect x="0" y="0" width="${w}" height="${h}" fill="${escapeXml(s.bg.solidColor)}" />`;
+        if (s.bg.mode === 'gradient') {
+          bgElement = `<rect x="0" y="0" width="${w}" height="${h}" fill="url(#bg-grad)" />`;
+        } else if (s.bg.mode === 'image' && s.bg.imageUrl) {
+          bgElement = `<image href="${escapeXml(s.bg.imageUrl)}" x="0" y="0" width="${w}" height="${h}" preserveAspectRatio="${escapeXml(s.bg.imageFit)}" />`;
+        }
+
+        const fontSize = Math.max(1, (Math.min(w, h) * (Number(s.text.relativeSize) || 0)) / 100);
+        const anchorX = s.text.align === 'start' ? w * 0.08 : s.text.align === 'end' ? w * 0.92 : w * 0.5;
+        const lines = String(s.text.content || '').split('\n');
+        const lineHeight = fontSize * 1.25;
+        const startY = h * 0.5 - ((lines.length - 1) * lineHeight) / 2;
+        const fillAttr = s.text.mode === 'gradient' ? 'url(#tx-grad)' : escapeXml(s.text.solidColor);
+
+        const tspans = lines
+          .map((line, idx) => {
+            const dyAttr = idx === 0 ? `y="${startY}"` : `dy="${lineHeight}"`;
+            const runs = parseInlineMarkdown(line)
+              .map(run => {
+                const deco = run.type === 'underline' ? 'underline' : run.type === 'strike' ? 'line-through' : 'none';
+                const weight = run.type === 'bold' ? '700' : '400';
+                const style = run.type === 'italic' ? 'italic' : 'normal';
+                return `<tspan font-weight="${weight}" font-style="${style}" text-decoration="${deco}">${escapeXml(run.text)}</tspan>`;
+              })
+              .join('');
+            return `<tspan x="${anchorX}" ${dyAttr}>${runs || ' '}</tspan>`;
+          })
+          .join('');
+
+        return `
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}">
+            <defs>
+              <linearGradient id="bg-grad" gradientUnits="userSpaceOnUse" x1="${bgLine.x1}" y1="${bgLine.y1}" x2="${bgLine.x2}" y2="${bgLine.y2}">
+                ${buildStopsMarkup(s.bg.gradient.stops)}
+              </linearGradient>
+              <linearGradient id="tx-grad" gradientUnits="userSpaceOnUse" x1="${txLine.x1}" y1="${txLine.y1}" x2="${txLine.x2}" y2="${txLine.y2}">
+                ${buildStopsMarkup(s.text.gradient.stops)}
+              </linearGradient>
+            </defs>
+            ${bgElement}
+            <text
+              x="${anchorX}"
+              y="${startY}"
+              text-anchor="${escapeXml(s.text.align)}"
+              dominant-baseline="central"
+              font-family="${escapeXml(s.text.fontFamily)}"
+              font-size="${fontSize}"
+              fill="${fillAttr}"
+            >${tspans}</text>
+          </svg>
+        `.trim();
+      }
+
+      function hexToRgb(hex) {
+        const clean = String(hex || '#000000').replace('#', '');
+        const full = clean.length === 3 ? clean.split('').map(c => c + c).join('') : clean.padEnd(6, '0').slice(0, 6);
+        const n = parseInt(full, 16);
+        return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
+      }
+
+      function rgbToHex(r, g, b) {
+        const toHex = v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0');
+        return `#${toHex(r)}${toHex(g)}${toHex(b)}`;
+      }
+
+      function interpolateStopColor(stops, offset) {
+        const sorted = [...stops].sort((a, b) => a.offset - b.offset);
+        if (sorted.length === 0) return '#ffffff';
+        let prev = null;
+        let next = null;
+        for (const st of sorted) {
+          if (st.offset <= offset) prev = st;
+          if (st.offset >= offset && !next) next = st;
+        }
+        if (!prev) return next.color;
+        if (!next) return prev.color;
+        if (prev.id === next.id || next.offset === prev.offset) return prev.color;
+        const t = (offset - prev.offset) / (next.offset - prev.offset);
+        const a = hexToRgb(prev.color);
+        const b = hexToRgb(next.color);
+        return rgbToHex(
+          a.r + (b.r - a.r) * t,
+          a.g + (b.g - a.g) * t,
+          a.b + (b.b - a.b) * t
+        );
+      }
+
+      function mountGradientEditor(container, gradState, onChange) {
+        container.innerHTML = '';
+
+        const hint = document.createElement('div');
+        hint.style.cssText = 'font-size:11px;color:var(--muted);margin-bottom:4px;';
+        hint.textContent = 'Double-click track to add stop · Double-click stop for color';
+        container.appendChild(hint);
+
+        const track = document.createElement('div');
+        track.className = 'grad-track';
+        container.appendChild(track);
+
+        const stopList = document.createElement('div');
+        stopList.className = 'stop-list';
+        container.appendChild(stopList);
+
+        const angleRow = document.createElement('div');
+        angleRow.innerHTML = `
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;">
+            <label style="margin:0;">Direction</label>
+            <div style="display:flex;align-items:center;gap:4px;">
+              <input type="number" class="angle-num" style="width:72px;" />
+              <span style="font-size:12px;color:var(--muted);">deg</span>
+            </div>
+          </div>
+        `;
+        container.appendChild(angleRow);
+
+        const angleNum = angleRow.querySelector('.angle-num');
+
+        let selectedStopId = gradState.stops[0]?.id || null;
+        let ignoreNextTrackDblClick = false;
+        let lastTrackTapTime = 0;
+        let lastTrackTapX = 0;
+        let lastTrackTapOnHandle = false;
+        let activeDragId = null;
+        let activeDragPointerId = null;
+        let didDragMove = false;
+        let downPointerType = null;
+        let downPointerId = null;
+        let downClientX = 0;
+        const pickerMap = new Map();
+
+        function findClosestStop(clientX, hitRadius) {
+          const rect = track.getBoundingClientRect();
+          const clickX = clientX - rect.left;
+          let closest = null;
+          let bestDist = Infinity;
+          for (const stop of gradState.stops) {
+            const d = Math.abs(clickX - (stop.offset / 100) * rect.width);
+            if (d < bestDist) {
+              bestDist = d;
+              closest = stop;
+            }
+          }
+          return (closest && bestDist <= hitRadius) ? closest : null;
+        }
+
+        function addStopAtClientX(clientX, isTouch = false) {
+          const rect = track.getBoundingClientRect();
+          const clickX = clientX - rect.left;
+          const handleRadius = isTouch ? 22 : 10;
+
+          // If tap/double-click lands on a stop handle, let stop color picker win over adding a stop.
+          const onHandle = gradState.stops.some(stop => {
+            const hx = (stop.offset / 100) * rect.width;
+            return Math.abs(clickX - hx) <= handleRadius;
+          });
+          if (onHandle) {
+            const nearest = findClosestStop(clientX, Infinity);
+            if (nearest) {
+              selectedStopId = nearest.id;
+              openColorPicker(pickerMap.get(nearest.id));
+            }
+            return;
+          }
+
+          const pct = Math.max(0, Math.min(100, Math.round((clickX / rect.width) * 100)));
+          const color = interpolateStopColor(gradState.stops, pct);
+          const id = `stop-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+          gradState.stops.push({ id, offset: pct, color });
+          selectedStopId = id;
+          renderStops();
+          onChange();
+        }
+
+        track.addEventListener('pointerdown', (e) => {
+          if (e.pointerType === 'mouse' && e.button !== 0) return;
+          const hitRadius = e.pointerType === 'touch' ? 22 : 12;
+          const closest = findClosestStop(e.clientX, hitRadius);
+
+          downPointerType = e.pointerType;
+          downPointerId = e.pointerId;
+          downClientX = e.clientX;
+          didDragMove = false;
+
+          if (!closest) {
+            activeDragId = null;
+            activeDragPointerId = null;
+            return;
+          }
+
+          e.preventDefault();
+          selectedStopId = closest.id;
+          activeDragId = closest.id;
+          activeDragPointerId = e.pointerId;
+
+          try {
+            track.setPointerCapture(e.pointerId);
+          } catch (_) {}
+        });
+
+        track.addEventListener('pointermove', (e) => {
+          if (activeDragId === null || e.pointerId !== activeDragPointerId) return;
+          const targetStop = gradState.stops.find(s => s.id === activeDragId);
+          if (!targetStop) return;
+          const rect = track.getBoundingClientRect();
+          const pct = Math.max(0, Math.min(100, ((e.clientX - rect.left) / rect.width) * 100));
+          const rounded = Math.round(pct * 10) / 10;
+          if (rounded !== targetStop.offset) {
+            didDragMove = true;
+            targetStop.offset = rounded;
+            renderStops();
+            onChange();
+          }
+        });
+
+        function finishTrackDrag(e) {
+          if (!e || e.pointerId !== downPointerId) return;
+          const wasTouchTap = downPointerType === 'touch' && !didDragMove;
+          const tapX = e.clientX;
+
+          activeDragId = null;
+          activeDragPointerId = null;
+          downPointerType = null;
+          downPointerId = null;
+          didDragMove = false;
+
+          if (wasTouchTap) {
+            const onHandle = Boolean(findClosestStop(tapX, 22));
+            const now = Date.now();
+            if (now - lastTrackTapTime <= 380 && Math.abs(tapX - lastTrackTapX) <= 28) {
+              const bothOnHandle = lastTrackTapOnHandle && onHandle;
+              lastTrackTapTime = 0;
+              lastTrackTapOnHandle = false;
+              if (bothOnHandle) {
+                const nearest = findClosestStop(tapX, Infinity);
+                if (nearest) {
+                  selectedStopId = nearest.id;
+                  openColorPicker(pickerMap.get(nearest.id));
+                }
+              } else {
+                addStopAtClientX(tapX, true);
+              }
+            } else {
+              lastTrackTapTime = now;
+              lastTrackTapX = tapX;
+              lastTrackTapOnHandle = onHandle;
+            }
+          }
+        }
+
+        track.addEventListener('pointerup', finishTrackDrag);
+        track.addEventListener('pointercancel', finishTrackDrag);
+
+        track.addEventListener('dblclick', (e) => {
+          if (ignoreNextTrackDblClick) {
+            ignoreNextTrackDblClick = false;
+            return;
+          }
+          addStopAtClientX(e.clientX, false);
+        });
+
+        function formatCssStops() {
+          const sorted = [...gradState.stops].sort((a, b) => a.offset - b.offset);
+          return sorted.map(s => `${s.color} ${s.offset}%`).join(', ');
+        }
+
+        function openColorPicker(picker) {
+          if (!picker) return;
+          if (typeof picker.showPicker === 'function') {
+            try {
+              picker.showPicker();
+              return;
+            } catch (_) {}
+          }
+          picker.click();
+        }
+
+        function renderStops() {
+          gradState.stops.sort((a, b) => a.offset - b.offset);
+          track.style.background = `linear-gradient(90deg, ${formatCssStops()})`;
+          track.innerHTML = '';
+          stopList.innerHTML = '';
+          pickerMap.clear();
+
+          gradState.stops.forEach(stop => {
+            const handle = document.createElement('div');
+            handle.className = 'grad-handle' + (stop.id === selectedStopId ? ' active' : '');
+            handle.style.left = `${stop.offset}%`;
+            handle.style.background = stop.color;
+            handle.title = `${stop.offset}% · Double-click for color`;
+            track.appendChild(handle);
+
+            const row = document.createElement('div');
+            row.className = 'stop-row';
+
+            const picker = document.createElement('input');
+            picker.type = 'color';
+            picker.value = stop.color;
+            pickerMap.set(stop.id, picker);
+
+            const hexInput = document.createElement('input');
+            hexInput.type = 'text';
+            hexInput.className = 'hex-input';
+            hexInput.value = stop.color.toUpperCase();
+            hexInput.maxLength = 7;
+
+            picker.addEventListener('input', () => {
+              stop.color = picker.value.toLowerCase();
+              hexInput.value = stop.color.toUpperCase();
+              handle.style.background = stop.color;
+              track.style.background = `linear-gradient(90deg, ${formatCssStops()})`;
+              onChange();
+            });
+
+            hexInput.addEventListener('input', () => {
+              const raw = hexInput.value.trim();
+              const normalized = raw.startsWith('#') ? raw : `#${raw}`;
+              if (/^#[0-9a-fA-F]{6}$/.test(normalized)) {
+                stop.color = normalized.toLowerCase();
+                picker.value = stop.color;
+                handle.style.background = stop.color;
+                track.style.background = `linear-gradient(90deg, ${formatCssStops()})`;
+                onChange();
+              }
+            });
+
+            hexInput.addEventListener('blur', () => {
+              hexInput.value = stop.color.toUpperCase();
+            });
+
+            const offsetLbl = document.createElement('span');
+            offsetLbl.className = 'offset-label';
+            offsetLbl.textContent = `${stop.offset}%`;
+
+            const delBtn = document.createElement('button');
+            delBtn.type = 'button';
+            delBtn.textContent = '×';
+            delBtn.title = 'Remove stop';
+            delBtn.disabled = gradState.stops.length <= 2;
+            delBtn.addEventListener('click', () => {
+              if (gradState.stops.length <= 2) return;
+              gradState.stops = gradState.stops.filter(s => s.id !== stop.id);
+              if (selectedStopId === stop.id) {
+                selectedStopId = gradState.stops[0]?.id || null;
+              }
+              renderStops();
+              onChange();
+            });
+
+            row.append(picker, hexInput, offsetLbl, delBtn);
+            stopList.appendChild(row);
+
+            // Single stop double-click handler: opens color picker and blocks track dblclick.
+            handle.addEventListener('dblclick', (ev) => {
+              ignoreNextTrackDblClick = true;
+              ev.stopPropagation();
+              ev.preventDefault();
+              selectedStopId = stop.id;
+              openColorPicker(picker);
+              setTimeout(() => { ignoreNextTrackDblClick = false; }, 0);
+            });
+          });
+        }
+
+        const angleSlider = document.createElement('input');
+        angleSlider.type = 'range';
+        angleSlider.min = '0';
+        angleSlider.max = '360';
+        angleSlider.step = '0.5';
+        angleSlider.style.cssText = 'width:100%;margin-top:6px;';
+        angleRow.appendChild(angleSlider);
+
+        function syncAngleVisuals() {
+          const normalized = ((Number(gradState.angle) % 360) + 360) % 360;
+          gradState.angle = normalized;
+          angleSlider.value = String(normalized);
+          if (document.activeElement !== angleNum) {
+            angleNum.value = String(Math.round(normalized * 10) / 10);
+          }
+        }
+
+        angleSlider.addEventListener('input', () => {
+          gradState.angle = Number(angleSlider.value);
+          syncAngleVisuals();
+          onChange();
+        });
+
+        angleNum.addEventListener('change', () => {
+          const v = Number(angleNum.value);
+          if (!Number.isNaN(v)) {
+            gradState.angle = ((v % 360) + 360) % 360;
+            syncAngleVisuals();
+            onChange();
+          }
+        });
+
+        renderStops();
+        syncAngleVisuals();
+      }
+
+      function markDirty() {
+        dirtyMap[activeLayoutId] = true;
+        draftMap[activeLayoutId] = clone(state);
+        persistMeta();
+        renderLayouts();
+      }
+
+      function renderPreview() {
+        const stage = document.getElementById('previewStage');
+        stage.innerHTML = generateSvgMarkup(state);
+        document.getElementById('dimensionsBadge').textContent = `${state.width} × ${state.height} px`;
+      }
+
+      function syncFormFromState() {
+        document.getElementById('widthInput').value = state.width;
+        document.getElementById('heightInput').value = state.height;
+        document.getElementById('bgSolidColor').value = state.bg.solidColor;
+        document.getElementById('bgImageFit').value = state.bg.imageFit;
+        document.getElementById('textContent').value = state.text.content;
+        document.getElementById('textSizeNum').value = state.text.relativeSize;
+        document.getElementById('textSizeSlider').value = Math.max(0, Math.min(100, state.text.relativeSize));
+        document.getElementById('fontFamily').value = state.text.fontFamily;
+        document.getElementById('textAlign').value = state.text.align;
+        document.getElementById('textSolidColor').value = state.text.solidColor;
+
+        document.querySelectorAll('#bgModeButtons button').forEach(btn => {
+          btn.classList.toggle('active', btn.dataset.mode === state.bg.mode);
+        });
+        document.getElementById('bgSolidPanel').style.display = state.bg.mode === 'solid' ? '' : 'none';
+        document.getElementById('bgGradientPanel').style.display = state.bg.mode === 'gradient' ? '' : 'none';
+        document.getElementById('bgImagePanel').style.display = state.bg.mode === 'image' ? '' : 'none';
+
+        document.querySelectorAll('#textModeButtons button').forEach(btn => {
+          btn.classList.toggle('active', btn.dataset.mode === state.text.mode);
+        });
+        document.getElementById('textSolidPanel').style.display = state.text.mode === 'solid' ? '' : 'none';
+        document.getElementById('textGradientPanel').style.display = state.text.mode === 'gradient' ? '' : 'none';
+
+        mountGradientEditor(document.getElementById('bgGradientPanel'), state.bg.gradient, () => {
+          markDirty();
+          renderPreview();
+        });
+        mountGradientEditor(document.getElementById('textGradientPanel'), state.text.gradient, () => {
+          markDirty();
+          renderPreview();
+        });
+
+        document.getElementById('layoutNameInput').value = '';
+      }
+
+      function renderLayouts() {
+        const list = document.getElementById('layoutList');
+        list.innerHTML = '';
+
+        layouts.forEach(item => {
+          const isActive = item.id === activeLayoutId;
+          const isDirty = Boolean(dirtyMap[item.id]);
+
+          const row = document.createElement('div');
+          row.className = 'layout-item' + (isActive ? ' active' : '');
+          row.addEventListener('click', () => {
+            if (item.id === activeLayoutId) return;
+            if (dirtyMap[activeLayoutId]) {
+              draftMap[activeLayoutId] = clone(state);
+            }
+            activeLayoutId = item.id;
+            state = clone(draftMap[item.id] || item.state);
+            persistMeta();
+            syncFormFromState();
+            renderLayouts();
+            renderPreview();
+            setStatus(`Switched to "${item.name}".`);
+          });
+
+          const nameSpan = document.createElement('span');
+          nameSpan.className = 'layout-name' + (isDirty ? ' dirty' : '');
+          nameSpan.textContent = `${item.name}${isDirty ? '*' : ''}`;
+
+          const actions = document.createElement('div');
+          actions.style.display = 'flex';
+          actions.style.gap = '6px';
+          actions.addEventListener('click', e => e.stopPropagation());
+
+          const saveBtn = document.createElement('button');
+          saveBtn.type = 'button';
+          saveBtn.textContent = 'Save';
+          saveBtn.disabled = !isActive;
+          saveBtn.addEventListener('click', () => {
+            const desiredName = document.getElementById('layoutNameInput').value.trim() || item.name;
+            const conflict = layouts.some(l => l.id !== item.id && l.name.toLowerCase() === desiredName.toLowerCase());
+            if (conflict) {
+              setStatus(`A layout named "${desiredName}" already exists.`, true);
+              return;
+            }
+            item.name = desiredName;
+            item.state = clone(state);
+            saveLayouts(layouts);
+            broadcastSync('layouts');
+            delete dirtyMap[item.id];
+            delete draftMap[item.id];
+            persistMeta();
+            renderLayouts();
+            setStatus(`Saved "${item.name}".`);
+          });
+
+          const restoreBtn = document.createElement('button');
+          restoreBtn.type = 'button';
+          restoreBtn.textContent = 'Restore';
+          restoreBtn.disabled = !isActive || !isDirty;
+          restoreBtn.addEventListener('click', () => {
+            state = clone(item.state);
+            delete dirtyMap[item.id];
+            delete draftMap[item.id];
+            persistMeta();
+            syncFormFromState();
+            renderLayouts();
+            renderPreview();
+            setStatus(`Restored "${item.name}".`);
+          });
+
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.className = 'btn-danger-soft';
+          delBtn.textContent = 'Delete';
+          delBtn.addEventListener('click', () => {
+            pendingDeleteId = item.id;
+            document.getElementById('deleteModalBody').textContent = `Delete "${item.name}"? This cannot be undone.`;
+            document.getElementById('deleteModal').classList.add('open');
+          });
+
+          actions.append(saveBtn, restoreBtn, delBtn);
+          row.append(nameSpan, actions);
+          list.appendChild(row);
+        });
+      }
+
+      document.getElementById('widthInput').addEventListener('input', e => {
+        state.width = Math.max(1, Number(e.target.value) || 1);
+        markDirty();
+        renderPreview();
+      });
+
+      document.getElementById('heightInput').addEventListener('input', e => {
+        state.height = Math.max(1, Number(e.target.value) || 1);
+        markDirty();
+        renderPreview();
+      });
+
+      document.querySelectorAll('[data-preset]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const [w, h] = btn.dataset.preset.split('x').map(Number);
+          state.width = w;
+          state.height = h;
+          document.getElementById('widthInput').value = w;
+          document.getElementById('heightInput').value = h;
+          markDirty();
+          renderPreview();
+        });
+      });
+
+      document.querySelectorAll('#bgModeButtons button').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.bg.mode = btn.dataset.mode;
+          markDirty();
+          syncFormFromState();
+          renderPreview();
+        });
+      });
+
+      document.getElementById('bgSolidColor').addEventListener('input', e => {
+        state.bg.solidColor = e.target.value;
+        markDirty();
+        renderPreview();
+      });
+
+      document.getElementById('bgImageInput').addEventListener('change', async e => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = async () => {
+          const dataUrl = String(reader.result || '');
+          const imgId = `img-${Date.now()}`;
+          state.bg.imageId = imgId;
+          state.bg.imageUrl = dataUrl;
+          await saveImageToDb(imgId, dataUrl);
+          markDirty();
+          renderPreview();
+        };
+        reader.readAsDataURL(file);
+      });
+
+      document.getElementById('bgImageFit').addEventListener('change', e => {
+        state.bg.imageFit = e.target.value;
+        markDirty();
+        renderPreview();
+      });
+
+      document.getElementById('textContent').addEventListener('input', e => {
+        state.text.content = e.target.value;
+        markDirty();
+        renderPreview();
+      });
+
+      document.getElementById('textSizeSlider').addEventListener('input', e => {
+        const v = Number(e.target.value);
+        state.text.relativeSize = v;
+        document.getElementById('textSizeNum').value = v;
+        markDirty();
+        renderPreview();
+      });
+
+      document.getElementById('textSizeNum').addEventListener('input', e => {
+        const v = Number(e.target.value);
+        if (Number.isNaN(v)) return;
+        state.text.relativeSize = v;
+        document.getElementById('textSizeSlider').value = Math.max(0, Math.min(100, v));
+        markDirty();
+        renderPreview();
+      });
+
+      document.getElementById('fontFamily').addEventListener('change', e => {
+        state.text.fontFamily = e.target.value;
+        markDirty();
+        renderPreview();
+      });
+
+      document.getElementById('textAlign').addEventListener('change', e => {
+        state.text.align = e.target.value;
+        markDirty();
+        renderPreview();
+      });
+
+      document.querySelectorAll('#textModeButtons button').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.text.mode = btn.dataset.mode;
+          markDirty();
+          syncFormFromState();
+          renderPreview();
+        });
+      });
+
+      document.getElementById('textSolidColor').addEventListener('input', e => {
+        state.text.solidColor = e.target.value;
+        markDirty();
+        renderPreview();
+      });
+
+      document.getElementById('saveAsNewBtn').addEventListener('click', () => {
+        const name = document.getElementById('layoutNameInput').value.trim();
+        if (!name) {
+          setStatus('Enter a layout name first.', true);
+          return;
+        }
+        const exists = layouts.some(l => l.name.toLowerCase() === name.toLowerCase());
+        if (exists) {
+          setStatus(`A layout named "${name}" already exists.`, true);
+          return;
+        }
+        const previousActiveId = activeLayoutId;
+        if (dirtyMap[previousActiveId]) {
+          draftMap[previousActiveId] = clone(state);
+        }
+        const newItem = {
+          id: `layout-${Date.now()}`,
+          name,
+          state: clone(state)
+        };
+        layouts.push(newItem);
+        activeLayoutId = newItem.id;
+        delete dirtyMap[newItem.id];
+        delete draftMap[newItem.id];
+        saveLayouts(layouts);
+        broadcastSync('layouts');
+        persistMeta();
+        renderLayouts();
+        setStatus(`Created "${name}".`);
+      });
+
+      document.getElementById('cancelDeleteBtn').addEventListener('click', () => {
+        pendingDeleteId = null;
+        document.getElementById('deleteModal').classList.remove('open');
+      });
+
+      document.getElementById('confirmDeleteBtn').addEventListener('click', () => {
+        if (!pendingDeleteId) return;
+        layouts = layouts.filter(l => l.id !== pendingDeleteId);
+        delete dirtyMap[pendingDeleteId];
+        delete draftMap[pendingDeleteId];
+        if (layouts.length === 0) {
+          layouts = [{ id: 'layout-default', name: 'default', state: createDefaultState() }];
+        }
+        if (!layouts.some(l => l.id === activeLayoutId)) {
+          activeLayoutId = layouts[0].id;
+          state = clone(layouts[0].state);
+          syncFormFromState();
+          renderPreview();
+        }
+        saveLayouts(layouts);
+        broadcastSync('layouts');
+        persistMeta();
+        pendingDeleteId = null;
+        document.getElementById('deleteModal').classList.remove('open');
+        renderLayouts();
+        setStatus('Layout deleted.');
+      });
+
+      document.getElementById('downloadSvgBtn').addEventListener('click', () => {
+        const svgEl = document.querySelector('#previewStage svg');
+        if (!svgEl) return;
+        const markup = new XMLSerializer().serializeToString(svgEl);
+        const blob = new Blob([markup], { type: 'image/svg+xml;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'post.svg';
+        a.click();
+        URL.revokeObjectURL(url);
+      });
+
+      document.getElementById('downloadPngBtn').addEventListener('click', () => {
+        const svgEl = document.querySelector('#previewStage svg');
+        if (!svgEl) return;
+        const markup = new XMLSerializer().serializeToString(svgEl);
+        const blob = new Blob([markup], { type: 'image/svg+xml;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          canvas.width = state.width;
+          canvas.height = state.height;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          URL.revokeObjectURL(url);
+          canvas.toBlob(pngBlob => {
+            if (!pngBlob) return;
+            const dlUrl = URL.createObjectURL(pngBlob);
+            const a = document.createElement('a');
+            a.href = dlUrl;
+            a.download = 'post.png';
+            a.click();
+            URL.revokeObjectURL(dlUrl);
+          }, 'image/png');
+        };
+        img.onerror = () => URL.revokeObjectURL(url);
+        img.src = url;
+      });
+
+      (async function init() {
+        if (state.bg.mode === 'image' && state.bg.imageId && !state.bg.imageUrl) {
+          state.bg.imageUrl = await loadImageFromDb(state.bg.imageId);
+        }
+        syncFormFromState();
+        renderLayouts();
+        renderPreview();
+      })();
+    })();
+  </script>
+</body>
+</html>
